@@ -48,7 +48,7 @@ ThePen은 Microsoft Store에 있습니다. 무료입니다.
  * 배경과 오버레이 파일(`back1.png`, `overlay1.txt`, ...)은 `문서\ThePen` 폴더 또는 프로그램 폴더에서 읽습니다.
  * 우클릭한 채 움직여 지우기.
  * 색 팔레트 교체 (단축키 : 숫자 키 7(&))
- * 다중 보드 (단축키 : F1, F2, F3)
+ * 다중 보드 (단축키 : Shift+F1, Shift+F2, Shift+F3)
 
 ## 참고한 프로그램
  * Epic Pen : https://epic-pen.com/

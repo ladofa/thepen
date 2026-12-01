@@ -144,9 +144,9 @@ namespace ThePen
 		public (uint, uint) HotPen2 = (Hotkey.MOD_CTRL + Hotkey.MOD_SHIFT, Hotkey.TrigKeys["4"]);
 		public (uint, uint) HotPen3 = (Hotkey.MOD_CTRL + Hotkey.MOD_SHIFT, Hotkey.TrigKeys["5"]);
 
-        public (uint, uint) HotBoard1 = (0, Hotkey.TrigKeys["F1"]);
-        public (uint, uint) HotBoard2 = (0, Hotkey.TrigKeys["F2"]);
-        public (uint, uint) HotBoard3 = (0, Hotkey.TrigKeys["F3"]);
+        public (uint, uint) HotBoard1 = (Hotkey.MOD_SHIFT, Hotkey.TrigKeys["F1"]);
+        public (uint, uint) HotBoard2 = (Hotkey.MOD_SHIFT, Hotkey.TrigKeys["F2"]);
+        public (uint, uint) HotBoard3 = (Hotkey.MOD_SHIFT, Hotkey.TrigKeys["F3"]);
 
         public (uint, uint) HotColor1 = (0, 0);
 		public (uint, uint) HotColor2 = (0, 0);

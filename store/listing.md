@@ -26,7 +26,7 @@ ThePen lets you draw over anything on your screen. It was made for online lectur
  * Easy switch : lift the stylus to draw, move the mouse to get back to your desktop.
  * Shapes : straight line, circle, rectangle and grid.
  * Stamps and arrows : put marks with a key, add an arrow head to any line.
- * Three boards : keep separate drawings and switch between them with F1, F2 and F3.
+ * Three boards : keep separate drawings and switch between them with Shift+F1, Shift+F2 and Shift+F3.
  * Eraser : right click and move, or shake the mouse to clear everything.
  * Two color palettes that you can swap at any time.
  * Works with several monitors.
@@ -67,7 +67,7 @@ ThePen은 화면에 떠 있는 어떤 프로그램 위에도 필기할 수 있�
  * 쉬운 전환 : 스타일러스 펜을 들면 필기 모드, 마우스를 움직이면 일반 모드로 돌아갑니다.
  * 도형 : 직선, 원, 사각형, 격자.
  * 도장과 화살표 : 키를 눌러 표시를 찍고, 선 끝에 화살표를 붙입니다.
- * 보드 3개 : F1, F2, F3으로 서로 다른 필기를 오갑니다.
+ * 보드 3개 : Shift+F1, Shift+F2, Shift+F3으로 서로 다른 필기를 오갑니다.
  * 지우개 : 우클릭한 채 움직이거나, 마우스를 흔들어 전체를 지웁니다.
  * 언제든 바꿀 수 있는 두 벌의 색 팔레트.
  * 다중 모니터 지원.

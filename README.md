@@ -49,7 +49,7 @@ ThePen is on Microsoft Store. It is free.
  * Background and overlay files (`back1.png`, `overlay1.txt`, ...) are read from `Documents\ThePen`, or from the program folder.
  * Right click and move to erase.
  * Color palette swap (shortcut : number key 7(&) )
- * Multi Board (shortcut : F1, F2, F3)
+ * Multi Board (shortcut : Shift+F1, Shift+F2, Shift+F3)
 
 ## Reference
  * Epic Pen : https://epic-pen.com/
