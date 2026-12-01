@@ -135,20 +135,12 @@ namespace ThePen
 		};
 
 		public static Dictionary<uint, string> TrigKeysInv = new();
-		public static List<string> TrigKeyStrings = new();
-		public static List<string> OneKeyStrings = new();
 
 		static Hotkey()
 		{
 			foreach (var (name, code) in TrigKeys)
 			{
 				TrigKeysInv[code] = name;
-				TrigKeyStrings.Add(name);
-			}
-
-			foreach (System.Windows.Input.Key key in Enum.GetValues(typeof(System.Windows.Input.Key)))
-			{
-				OneKeyStrings.Add(key.ToString());
 			}
 		}
 

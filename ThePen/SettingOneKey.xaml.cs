@@ -24,20 +24,22 @@ namespace ThePen
 		{
 			InitializeComponent();
 
-			TriggerComboBox.ItemsSource = Hotkey.OneKeyStrings;
+			//shows "1" instead of "D1", stores the Key itself
+			TriggerComboBox.ItemsSource = KeyNames.All;
+			TriggerComboBox.DisplayMemberPath = nameof(KeyNames.Item.Name);
+			TriggerComboBox.SelectedValuePath = nameof(KeyNames.Item.Key);
 		}
 
 		public Key Value
 		{
 			set
 			{
-				TriggerComboBox.SelectedValue = value.ToString();
+				TriggerComboBox.SelectedValue = value;
 			}
 
 			get
 			{
-				Key key = (Key)Enum.Parse(typeof(Key), TriggerComboBox.SelectedValue as string);
-				return key;
+				return TriggerComboBox.SelectedValue is Key key ? key : Key.None;
 			}
 		}
 	}

@@ -29,7 +29,18 @@ namespace ThePen
             InitializeComponent();
 
             
-            TriggerComboBox.ItemsSource = Hotkey.TrigKeyStrings;
+            //shows the translated name ("None" -> "없음"), stores the virtual key code
+            TriggerComboBox.ItemsSource = Hotkey.TrigKeys
+                .Select(pair => new TrigItem { Name = Lang.T(pair.Key), Code = pair.Value })
+                .ToList();
+            TriggerComboBox.DisplayMemberPath = nameof(TrigItem.Name);
+            TriggerComboBox.SelectedValuePath = nameof(TrigItem.Code);
+        }
+
+        private sealed class TrigItem
+        {
+            public string Name { get; init; }
+            public uint Code { get; init; }
         }
 
         public (uint, uint) Value
@@ -44,11 +55,8 @@ namespace ThePen
                 ShiftCheckBox.IsChecked = (mod & Hotkey.MOD_SHIFT) > 0;
                 WinCheckBox.IsChecked = (mod & Hotkey.MOD_WIN) > 0;
 
-                if (!Hotkey.TrigKeysInv.TryGetValue(value.Item2, out string trigStr))
-                {
-                    trigStr = "None";
-                }
-                TriggerComboBox.SelectedValue = trigStr;
+                //an unknown code is shown as "None"
+                TriggerComboBox.SelectedValue = Hotkey.TrigKeysInv.ContainsKey(value.Item2) ? value.Item2 : 0u;
             }
 
             get
@@ -71,13 +79,7 @@ namespace ThePen
                     mod += Hotkey.MOD_WIN;
                 }
 
-                string trigStr = (string)TriggerComboBox.SelectedValue;
-                uint trig = 0;
-                if (trigStr != null)
-                {
-                    Hotkey.TrigKeys.TryGetValue(trigStr, out trig);
-                }
-
+                uint trig = TriggerComboBox.SelectedValue is uint code ? code : 0;
                 return (mod, trig);
 			}
 		}

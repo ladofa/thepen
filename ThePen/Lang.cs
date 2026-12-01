@@ -125,6 +125,24 @@ namespace ThePen
 			["Height :"] = "높이 :",
 			["Angle :"] = "각도 :",
 
+			// key names (one key shortcut)
+			["None"] = "없음",
+			["Left Shift"] = "왼쪽 Shift",
+			["Right Shift"] = "오른쪽 Shift",
+			["Left Ctrl"] = "왼쪽 Ctrl",
+			["Right Ctrl"] = "오른쪽 Ctrl",
+			["Left Alt"] = "왼쪽 Alt",
+			["Right Alt"] = "오른쪽 Alt",
+			["Left Win"] = "왼쪽 Win",
+			["Right Win"] = "오른쪽 Win",
+			["Menu"] = "메뉴 키",
+			["Hangul"] = "한/영",
+			["Hanja"] = "한자",
+			["← Left"] = "← 왼쪽",
+			["↑ Up"] = "↑ 위",
+			["→ Right"] = "→ 오른쪽",
+			["↓ Down"] = "↓ 아래",
+
 			// messages
 			["Unsaved changes will be lost."] = "저장하지 않은 변경 내용은 사라집니다.",
 			["Warning"] = "경고",
