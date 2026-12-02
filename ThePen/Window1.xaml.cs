@@ -57,14 +57,44 @@ namespace ThePen
 			PreviewTouchUp += Window1_PreviewTouchUp;
 
 
-			Overlay1.Apply("overlay1.txt");
-			Overlay2.Apply("overlay2.txt");
-			Overlay3.Apply("overlay3.txt");
-			Overlay4.Apply("overlay4.txt");
-
-            
+			//the overlays that were on last time
+			for (int num = 1; num <= 4; num++)
+			{
+				GetOverlay(num).Visibility = IsOverlaySavedOn(num) ? Visibility.Visible : Visibility.Collapsed;
+				ApplyOverlay(num);
+			}
 		}
 
+		private bool IsOverlaySavedOn(int num) => num switch
+		{
+			1 => setting.OverlayOn1,
+			2 => setting.OverlayOn2,
+			3 => setting.OverlayOn3,
+			_ => setting.OverlayOn4,
+		};
+
+		/// <summary>Keeps the state for the next start, without rebuilding the canvas.</summary>
+		private void SaveOverlayOn(int num, bool on)
+		{
+			switch (num)
+			{
+				case 1: setting.OverlayOn1 = on; break;
+				case 2: setting.OverlayOn2 = on; break;
+				case 3: setting.OverlayOn3 = on; break;
+				default: setting.OverlayOn4 = on; break;
+			}
+			Global.SaveSettingsQuietly();
+		}
+
+
+		/// <summary>true once the window is being closed, Close() must not be called again then</summary>
+		public bool IsClosing { get; private set; }
+
+		protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+		{
+			base.OnClosing(e);
+			if (!e.Cancel) IsClosing = true;
+		}
 
 		protected override void OnClosed(EventArgs e)
 		{
@@ -72,6 +102,15 @@ namespace ThePen
 			//so the static hook events must be released.
 			MouseHook.MouseHookEvent -= MouseHook_MouseHookEvent;
 			MouseHook.Shaked -= MouseHook_Shaked;
+
+			mouseEffect?.Close();
+			mouseEffect = null;
+
+			//the browsers of html overlays must end with this window
+			Overlay1.Release();
+			Overlay2.Release();
+			Overlay3.Release();
+			Overlay4.Release();
 			base.OnClosed(e);
 		}
 
@@ -100,14 +139,10 @@ namespace ThePen
 		{
 			setting = Global.SettingData;
 
-			//init mouse click effect
-			if (setting.MouseEffectMove)
+			//mouse effect window, only when one of the effects is used
+			if (setting.MouseEffect)
 			{
-				MouseEffectMove.Visibility = Visibility.Visible;
-			}
-			else
-			{
-				MouseEffectMove.Visibility = Visibility.Collapsed;
+				mouseEffect = new MouseEffectWindow();
 			}
 
 			AutoDrawAreaLeft.Width = setting.EdgeWidth;
@@ -254,15 +289,26 @@ namespace ThePen
 			}
 		}
 
+		/// <summary>
+		/// The key that was really pressed.
+		/// With an input method on (Korean, Japanese, ...), e.Key is Key.ImeProcessed and the key is in e.ImeProcessedKey.
+		/// </summary>
+		static Key RealKey(KeyEventArgs e)
+		{
+			return e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
+		}
+
 		bool isPressed = false;
 		protected override void OnPreviewKeyDown(KeyEventArgs e)
 		{
 			base.OnPreviewKeyDown(e);
-			
+
 			if (DrawingMode != DrawingModes.Draw) return;
 
+			Key key = RealKey(e);
+
 			//arrow key exception
-            if (e.Key == setting.OneShapeArrow)
+            if (key == setting.OneShapeArrow)
             {
                 ArrowMode = true;
 				return;
@@ -275,105 +321,121 @@ namespace ThePen
 
 			PreviousPen = CurrentBoard.DefaultDrawingAttributes.Clone();
 
-			if (e.Key == setting.OneErase)
+			if (key == setting.OneErase)
 			{
 				DrawingMode = DrawingModes.Erase;
 			}
 
-			else if (e.Key == setting.OneClear)
+			else if (key == setting.OneClear)
 			{
 				ClearAll();
 			}
-			else if (e.Key == setting.OneUndo)
+			else if (key == setting.OneUndo)
 			{
 				Undo(null, null);
 			}
 
-			else if (e.Key == setting.OneNormal)
+			else if (key == setting.OneNormal)
 			{
 				DrawingMode = DrawingModes.Normal;
 			}
-			else if (e.Key == setting.OneClearNormal)
+			else if (key == setting.OneClearNormal)
 			{
 				ClearNormal();
 			}
-			else if (e.Key == setting.OneStampX)
+			else if (key == setting.OneStampX)
 			{
 				setStampMode(0);
 			}
-			else if (e.Key == setting.OneStampO)
+			else if (key == setting.OneStampO)
 			{
 				setStampMode(1);
 			}
-			else if (e.Key == setting.OneStampTri)
+			else if (key == setting.OneStampTri)
 			{
 				setStampMode(2);
 			}
-			else if (e.Key == setting.OneStampDot)
+			else if (key == setting.OneStampDot)
 			{
 				setStampMode(3);
 			}
-			else if (e.Key == setting.OneShapeLine1)
+			else if (key == setting.OneShapeLine1)
 			{
 				setShapeMode(0);
 			}
-			else if (e.Key == setting.OneShapeLine2)
+			else if (key == setting.OneShapeLine2)
 			{
 				setShapeMode(1);
 			}
-			else if (e.Key == setting.OneShapeEllipse)
+			else if (key == setting.OneShapeEllipse)
 			{
 				setShapeMode(2);
 			}
-			else if (e.Key == setting.OneShapeRectangle)
+			else if (key == setting.OneShapeRectangle)
 			{
 				setShapeMode(3);
 			}
-			else if (e.Key == setting.OneShapeGrid)
+			else if (key == setting.OneShapeGrid)
 			{
 				setShapeMode(4);
 			}
 			//pen changes
 
-			else if (e.Key == setting.OneColor1)
+			else if (key == setting.OneColor1)
 			{
 				ChangeColor(0);
 			}
-			else if (e.Key == setting.OneColor2)
+			else if (key == setting.OneColor2)
 			{
 				ChangeColor(1);
 			}
-			else if (e.Key == setting.OneColor3)
+			else if (key == setting.OneColor3)
 			{
 				ChangeColor(2);
 			}
-			else if (e.Key == setting.OneColor4)
+			else if (key == setting.OneColor4)
 			{
 				ChangeColor(3);
 			}
-			else if (e.Key == setting.OneColor5)
+			else if (key == setting.OneColor5)
 			{
 				ChangeColor(4);
 			}
-			else if (e.Key == setting.OneColor6)
+			else if (key == setting.OneColor6)
 			{
 				ChangeColor(5);
 			}
-			else if (e.Key == setting.OneSwapPalette)
+			else if (key == setting.OneSwapPalette)
 			{
 				SwapPalette();
 			}
-			else if (e.Key == setting.OnePen1)
+			else if (key == setting.OneOverlay1)
+			{
+				ToggleOverlay1();
+			}
+			else if (key == setting.OneOverlay2)
+			{
+				ToggleOverlay2();
+			}
+			else if (key == setting.OneOverlay3)
+			{
+				ToggleOverlay3();
+			}
+			else if (key == setting.OneOverlay4)
+			{
+				ToggleOverlay4();
+			}
+			else if (key == setting.OnePen1)
 			{
 				DrawingMode = DrawingModes.Draw;
 				ChangeMainPen(1);
 			}
-			else if (e.Key == setting.OnePen2)
+			else if (key == setting.OnePen2)
 			{
 				DrawingMode = DrawingModes.Draw;
 				ChangeMainPen(2);
 			}
-			else if (e.Key == setting.OnePen3)
+			else if (key == setting.OnePen3)
 			{
 				DrawingMode = DrawingModes.Draw;
 				ChangeMainPen(3);
@@ -408,49 +470,51 @@ namespace ThePen
 		{
 			base.OnPreviewKeyUp(e);
 
-            if (e.Key == setting.OneShapeArrow)
+			Key key = RealKey(e);
+
+            if (key == setting.OneShapeArrow)
             {
                 ArrowMode = false;
 				return;
             }
 
-            if (e.Key == setting.OneErase)
+            if (key == setting.OneErase)
 			{
 				DrawingMode = DrawingModes.Draw;
 			}
-			else if (e.Key == setting.OneStampX)
+			else if (key == setting.OneStampX)
 			{
 				releaseStampMode();
 			}
-			else if (e.Key == setting.OneStampO)
+			else if (key == setting.OneStampO)
 			{
 				releaseStampMode();
 			}
-			else if (e.Key == setting.OneStampDot)
+			else if (key == setting.OneStampDot)
 			{
 				releaseStampMode();
 			}
-			else if (e.Key == setting.OneStampTri)
+			else if (key == setting.OneStampTri)
 			{
 				releaseStampMode();
 			}
-			else if (e.Key == setting.OneShapeLine1)
+			else if (key == setting.OneShapeLine1)
 			{
 				releaseShapeMode();
 			}
-			else if (e.Key == setting.OneShapeLine2)
+			else if (key == setting.OneShapeLine2)
 			{
 				releaseShapeMode();
 			}
-			else if (e.Key == setting.OneShapeEllipse)
+			else if (key == setting.OneShapeEllipse)
 			{
 				releaseShapeMode();
 			}
-			else if (e.Key == setting.OneShapeRectangle)
+			else if (key == setting.OneShapeRectangle)
 			{
 				releaseShapeMode();
 			}
-			else if (e.Key == setting.OneShapeGrid)
+			else if (key == setting.OneShapeGrid)
 			{
 				releaseShapeMode();
 			}
@@ -476,50 +540,51 @@ namespace ThePen
 		#endregion
 
 		#region mouse effect
+		//circles around the pointer, in a window of their own (see MouseEffectWindow)
+		MouseEffectWindow mouseEffect;
+		bool leftPressed;
+		bool rightPressed;
+		bool pointerInside = true;
+
+		private void UpdateMouseEffect()
+		{
+			if (mouseEffect == null) return;
+
+			//not while drawing (the pen cursor is enough there), and only on the drawing display
+			bool normal = drawingMode == DrawingModes.Normal && pointerInside;
+			mouseEffect.SetState(
+				normal,
+				normal && leftPressed,
+				normal && rightPressed);
+		}
+
 		private void MouseHook_MouseHookEvent(object sender, MouseHook.MouseHookEventArgs e)
 		{
-            var p = new Point(e.Point.x - this.Left, e.Point.y - this.Top);
-
             var message = e.Message;
 
             if (message == MouseHook.MouseMessages.WM_MOUSEMOVE)
 			{
-				Canvas.SetLeft(MouseEffectGroup, p.X - 50);
-				Canvas.SetTop(MouseEffectGroup, p.Y - 50);
-				//MouseEffectMove.Margin = new Thickness() { Left = p.X - 15, Top = p.Y - 15 };
+				UpdateOverlayHit();
 			}
 
-			if (message == MouseHook.MouseMessages.WM_LBUTTONDOWN && setting.MouseEffectLeftDown)
+			if (mouseEffect != null)
 			{
-				MouseEffectLeftDown.Visibility = Visibility.Visible;
+				switch (message)
+				{
+					case MouseHook.MouseMessages.WM_LBUTTONDOWN: leftPressed = true; break;
+					case MouseHook.MouseMessages.WM_LBUTTONUP: leftPressed = false; break;
+					case MouseHook.MouseMessages.WM_RBUTTONDOWN: rightPressed = true; break;
+					case MouseHook.MouseMessages.WM_RBUTTONUP: rightPressed = false; break;
+				}
 
-				if (setting.MouseEffectMove)
+				//the hook gives physical pixels, the window is placed with them as they are
+				var b = physicalBounds;
+				pointerInside = b.Width == 0
+					|| (e.Point.x >= b.X && e.Point.x < b.X + b.Width && e.Point.y >= b.Y && e.Point.y < b.Y + b.Height + 1);
+				UpdateMouseEffect();
+				if (mouseEffect.IsVisible)
 				{
-					MouseEffectMove.Visibility = Visibility.Collapsed;
-				}
-			}
-			else if (message == MouseHook.MouseMessages.WM_LBUTTONUP && setting.MouseEffectLeftDown)
-			{
-				MouseEffectLeftDown.Visibility = Visibility.Collapsed;
-				if (setting.MouseEffectMove)
-				{
-					MouseEffectMove.Visibility = Visibility.Visible;
-				}
-			}
-			else if (message == MouseHook.MouseMessages.WM_RBUTTONDOWN && setting.MouseEffectRightDown)
-			{
-				MouseEffectRightDown.Visibility = Visibility.Visible;
-				if (setting.MouseEffectMove)
-				{
-					MouseEffectMove.Visibility = Visibility.Collapsed;
-				}
-			}
-			else if (message == MouseHook.MouseMessages.WM_RBUTTONUP && setting.MouseEffectRightDown)
-			{
-				MouseEffectRightDown.Visibility = Visibility.Collapsed;
-				if (setting.MouseEffectMove)
-				{
-					MouseEffectMove.Visibility = Visibility.Visible;
+					mouseEffect.MoveTo(e.Point.x, e.Point.y);
 				}
 			}
 
@@ -527,7 +592,9 @@ namespace ThePen
 			{
 				if (e.ExtraInfo == (IntPtr)(0))
 				{
-					if (drawingMode != DrawingModes.Normal)
+					//the mouse leaves only the drawing that the pen started. Drawing chosen on the
+					//tool bar or with a shortcut stays, otherwise the mouse could never draw.
+					if (drawingMode != DrawingModes.Normal && easyDrawing)
 					{
 						DrawingMode = DrawingModes.Normal;
 					}
@@ -537,10 +604,14 @@ namespace ThePen
 					if (drawingMode == DrawingModes.Normal)
 					{
 						DrawingMode = DrawingModes.Draw;
+						easyDrawing = true;
 					}
 				}
 			}
 		}
+
+		//true while the drawing mode was started by lifting the pen (easy switch)
+		bool easyDrawing;
         #endregion
 
 
@@ -658,11 +729,18 @@ namespace ThePen
 		
 
 
-		public void SetDrawingArea(Rect rectWindow, Rect rectBoard)
+		//where the window is, in physical pixels (the coordinates of the mouse hook)
+		Int32Rect physicalBounds;
+
+		/// <summary>The board covers the whole window, the window is placed on the drawing displays.</summary>
+		public void FillWindow(Int32Rect bounds)
 		{
-			GridBoard.Margin = new Thickness() { Left = rectBoard.X - rectWindow.X, Top = rectBoard.Y - rectWindow.Y };
-			GridBoard.Width = rectBoard.Width;
-			GridBoard.Height = rectBoard.Height;
+			physicalBounds = bounds;
+			GridBoard.Margin = new Thickness(0);
+			GridBoard.Width = double.NaN;
+			GridBoard.Height = double.NaN;
+			GridBoard.HorizontalAlignment = HorizontalAlignment.Stretch;
+			GridBoard.VerticalAlignment = VerticalAlignment.Stretch;
 		}
 
 		public enum DrawingModes
@@ -680,6 +758,11 @@ namespace ThePen
 			get => drawingMode;
 			set
 			{
+				//choosing a pen, the eraser or the normal mode ends the tool of the tool bar
+				EndTool();
+				//set again by the mouse hook when the pen starts the drawing
+				easyDrawing = false;
+
 				if (value == DrawingModes.Erase)
 				{
                     CurrentBoard.EditingMode = InkCanvasEditingMode.None;
@@ -706,14 +789,15 @@ namespace ThePen
 				{
                     this.Activate();
                     BackBoard.Fill = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
-					Overlay.Visibility = Visibility.Collapsed;
+					//overlays stay visible while drawing, but the pen must reach the board below them
+					Overlay.IsHitTestVisible = false;
                     CurrentBoard.Focus();
                     if (BoardVisibility == false) { BoardVisibility = true; }
                 }
 				else
 				{
 					BackBoard.Fill = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
-					Overlay.Visibility = Visibility.Visible;
+					Overlay.IsHitTestVisible = true;
 					if (CurrentBoard == BoardInst2 && ImageBack2.ActualWidth > 0) BoardVisibility = false;
                     if (CurrentBoard == BoardMain && ImageBackMain.ActualWidth > 0) BoardVisibility = false;
                     if (CurrentBoard == BoardInst1 && ImageBack1.ActualWidth > 0) BoardVisibility = false;
@@ -727,7 +811,15 @@ namespace ThePen
 				Focusable = drawing;
 				//Board.Focusable = drawing;
 
+				//in normal mode a board overlay below the ink (BackOverlay) must get the clicks,
+				//the transparent background of the boards would take them otherwise
+				BoardMain.IsHitTestVisible = drawing;
+				BoardInst1.IsHitTestVisible = drawing;
+				BoardInst2.IsHitTestVisible = drawing;
+				BackBoard.IsHitTestVisible = drawing;
+
 				drawingMode = value;
+				UpdateMouseEffect();
 				DrawingModeChanged?.Invoke(this, new EventArgs());
 
                 touchEdgeLeft = false;
@@ -795,6 +887,7 @@ namespace ThePen
 		int stampKind = 0;
 		private void setStampMode(int stampKind)
 		{
+			CollapseToolAreas();
 			this.stampKind = stampKind;
 			StampeArea.Visibility = Visibility.Visible;
 		}
@@ -802,6 +895,8 @@ namespace ThePen
 		private void releaseStampMode()
 		{
 			StampeArea.Visibility = Visibility.Hidden;
+			//the shortcut is released: back to the tool chosen on the tool bar
+			RestoreTool();
 		}
 
 		private void StampeArea_MouseDown(object sender, MouseButtonEventArgs e)
@@ -943,6 +1038,9 @@ namespace ThePen
 
 		void setShapeMode(int shapeKind)
 		{
+			//one tool area at a time, the upper one would take the mouse
+			CollapseToolAreas();
+
 			if (shapeKind == 0)
 			{
 				ShapeLineArea.Visibility = Visibility.Visible;
@@ -983,6 +1081,77 @@ namespace ThePen
 			}
 
 			BoardTemp.Strokes.Clear();
+
+			//the shortcut is released: back to the tool chosen on the tool bar
+			RestoreTool();
+		}
+
+		#endregion
+
+		#region tools of the tool bar
+
+		// A shortcut key works while it is held down (setShapeMode on key down, releaseShapeMode on key up).
+		// A shape or a stamp chosen on the tool bar stays until another tool, a pen, the eraser or
+		// the normal mode is chosen, so it can be used with the mouse or the pen alone.
+
+		public enum ToolKinds { None, Shape, Stamp }
+
+		/// <summary>Tool chosen on the tool bar, kept until something else is chosen.</summary>
+		public ToolKinds Tool { get; private set; }
+
+		/// <summary>Kind of the shape (0 guided line .. 4 grid) or of the stamp (0 X .. 3 square).</summary>
+		public int ToolIndex { get; private set; }
+
+		public event EventHandler ToolChanged;
+
+		public void UseShape(int kind)
+		{
+			EndTool();
+			DrawingMode = DrawingModes.Draw;
+			Tool = ToolKinds.Shape;
+			ToolIndex = kind;
+			setShapeMode(kind);
+			ToolChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		public void UseStamp(int kind)
+		{
+			EndTool();
+			DrawingMode = DrawingModes.Draw;
+			Tool = ToolKinds.Stamp;
+			ToolIndex = kind;
+			setStampMode(kind);
+			ToolChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		/// <summary>Leaves the tool of the tool bar. A grid not placed yet is dropped.</summary>
+		public void EndTool()
+		{
+			if (Tool == ToolKinds.None) return;
+
+			Tool = ToolKinds.None;
+			CollapseToolAreas();
+			BoardTemp.Strokes.Clear();
+			shapePushed = false;
+			shapeGridCopyMode = false;
+			ToolChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		private void RestoreTool()
+		{
+			if (Tool == ToolKinds.Shape) setShapeMode(ToolIndex);
+			else if (Tool == ToolKinds.Stamp) setStampMode(ToolIndex);
+		}
+
+		private void CollapseToolAreas()
+		{
+			ShapeLineArea.Visibility = Visibility.Collapsed;
+			ShapeLine2Area.Visibility = Visibility.Collapsed;
+			ShapeEllipseArea.Visibility = Visibility.Collapsed;
+			ShapeRectangleArea.Visibility = Visibility.Collapsed;
+			ShapeGridArea.Visibility = Visibility.Collapsed;
+			BoardTemp.Visibility = Visibility.Collapsed;
+			StampeArea.Visibility = Visibility.Collapsed;
 		}
 
 
@@ -1407,65 +1576,108 @@ namespace ThePen
 
 		#region overlay
 
-		public void ToggleOverlay1()
+		private Overlay GetOverlay(int num) => num switch
 		{
+			1 => Overlay1,
+			2 => Overlay2,
+			3 => Overlay3,
+			_ => Overlay4,
+		};
 
-			if (Overlay1.Visibility == Visibility.Collapsed)
+		/// <summary>
+		/// Loads the .html file chosen in the settings, or overlayN.txt when there is none.
+		/// </summary>
+		private void ApplyOverlay(int num)
+		{
+			string html = num switch
 			{
-				Overlay1.Apply("overlay1.txt");
-				Overlay1.Visibility = Visibility.Visible;
-				Overlay1.Show();
+				1 => setting.OverlayHtml1,
+				2 => setting.OverlayHtml2,
+				3 => setting.OverlayHtml3,
+				_ => setting.OverlayHtml4,
+			};
+
+			string path = string.IsNullOrWhiteSpace(html) ? null : Global.FindDataFile(html.Trim());
+			var overlay = GetOverlay(num);
+
+			//a page with <meta name="thepen-layer" content="background"> is drawn below the ink
+			//("Overlay" alone is the canvas of the overlays here, ThePen.Overlay is the control)
+			MoveOverlay(overlay, path != null && ThePen.Overlay.IsBackground(path) ? BackOverlay : Overlay);
+
+			if (path != null)
+			{
+				overlay.ApplyHtml(path);
 			}
 			else
 			{
-				Overlay1.Visibility = Visibility.Collapsed;
+				overlay.Apply($"overlay{num}.txt");
 			}
 		}
 
-		public void ToggleOverlay2()
+		[System.Runtime.InteropServices.DllImport("user32.dll")]
+		private static extern bool GetCursorPos(out POINT point);
+
+		private struct POINT { public int X, Y; }
+
+		/// <summary>The html overlays take the mouse only where they paint something.</summary>
+		private void UpdateOverlayHit()
 		{
-			if (Overlay2.Visibility == Visibility.Collapsed)
+			//the hook gives physical pixels, GetCursorPos gives the coordinates WPF expects
+			if (!GetCursorPos(out POINT cursor)) return;
+			if (PresentationSource.FromVisual(this) == null) return;
+			Point p = PointFromScreen(new Point(cursor.X, cursor.Y));
+
+			Overlay1.UpdateHit(p);
+			Overlay2.UpdateHit(p);
+			Overlay3.UpdateHit(p);
+			Overlay4.UpdateHit(p);
+		}
+
+		private static void MoveOverlay(Overlay overlay, Panel target)
+		{
+			if (overlay.Parent == target) return;
+
+			//the browser does not survive a move, it starts again in the new place
+			overlay.Release();
+			(overlay.Parent as Panel)?.Children.Remove(overlay);
+			target.Children.Insert(0, overlay);
+		}
+
+		/// <summary>Raised when an overlay is turned on or off, the tool bar shows the state.</summary>
+		public event EventHandler OverlayChanged;
+
+		public bool IsOverlayOn(int num) => GetOverlay(num).Visibility == Visibility.Visible;
+
+		private void ToggleOverlay(int num)
+		{
+			ToggleOverlayCore(num);
+			SaveOverlayOn(num, IsOverlayOn(num));
+			OverlayChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		private void ToggleOverlayCore(int num)
+		{
+			var overlay = GetOverlay(num);
+			if (overlay.Visibility == Visibility.Collapsed)
 			{
-				
-				Overlay2.Apply("overlay2.txt");
-				Overlay2.Visibility = Visibility.Visible;
-				Overlay2.Show();
+				//visible first, an html overlay starts its browser only when visible.
+				//the file is read again, it may have been edited.
+				overlay.Visibility = Visibility.Visible;
+				ApplyOverlay(num);
+				overlay.Show();
 			}
 			else
 			{
-				Overlay2.Visibility = Visibility.Collapsed;
+				overlay.Visibility = Visibility.Collapsed;
+				//a hidden html overlay must not keep its browser
+				overlay.Release();
 			}
 		}
 
-		public void ToggleOverlay3()
-		{
-			if (Overlay3.Visibility == Visibility.Collapsed)
-			{
-				
-				Overlay3.Apply("overlay3.txt");
-				Overlay3.Visibility = Visibility.Visible;
-				Overlay3.Show();
-			}
-			else
-			{
-				Overlay3.Visibility = Visibility.Collapsed;
-			}
-		}
-
-		public void ToggleOverlay4()
-		{
-			if (Overlay4.Visibility == Visibility.Collapsed)
-			{
-				
-				Overlay4.Apply("overlay4.txt");
-				Overlay4.Visibility = Visibility.Visible;
-				Overlay4.Show();
-			}
-			else
-			{
-				Overlay4.Visibility = Visibility.Collapsed;
-			}
-		}
+		public void ToggleOverlay1() => ToggleOverlay(1);
+		public void ToggleOverlay2() => ToggleOverlay(2);
+		public void ToggleOverlay3() => ToggleOverlay(3);
+		public void ToggleOverlay4() => ToggleOverlay(4);
 
 
 

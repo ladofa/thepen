@@ -11,6 +11,8 @@
         <Grid x:Name="MainGrid">
 
         </Grid>
+        <!-- an .html overlay, it fills the whole canvas window -->
+        <Grid x:Name="WebHost" Visibility="Collapsed"/>
         <Grid x:Name="VarGrid" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Rectangle Fill="Black"/>
             <Grid Margin="2" Background="LightGray">

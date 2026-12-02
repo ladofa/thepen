@@ -116,13 +116,16 @@ namespace ThePen
 		public bool Display3 = false;
 		public bool Display4 = false;
 
-		public bool MouseEffectMove = false;
-		public bool MouseEffectLeftDown = false;
-		public bool MouseEffectRightDown = false;
+		//circle on the mouse pointer, green while the left button is down, blue for the right one.
+		//(it replaces MouseEffectMove / MouseEffectLeftDown / MouseEffectRightDown of the older versions)
+		public bool MouseEffect = false;
 
 		public bool OneKeyImme = true;
 
 		public bool BlockTouch = true;
+
+		//the tool bar stays out of the taskbar, the tray icon is there instead
+		public bool HideFromTaskbar = true;
 
 		public bool EasySwitch = false;
 		public double EdgeWidth = 5;
@@ -157,10 +160,10 @@ namespace ThePen
 
         public (uint, uint) HotSwapPalette = (0, 0);
 
-        public (uint, uint) HotOverlay1 = (0, 0);
-		public (uint, uint) HotOverlay2 = (0, 0);
-		public (uint, uint) HotOverlay3 = (0, 0);
-		public (uint, uint) HotOverlay4 = (0, 0);
+        public (uint, uint) HotOverlay1 = (Hotkey.MOD_SHIFT, Hotkey.TrigKeys["F5"]);
+		public (uint, uint) HotOverlay2 = (Hotkey.MOD_SHIFT, Hotkey.TrigKeys["F6"]);
+		public (uint, uint) HotOverlay3 = (Hotkey.MOD_SHIFT, Hotkey.TrigKeys["F7"]);
+		public (uint, uint) HotOverlay4 = (Hotkey.MOD_SHIFT, Hotkey.TrigKeys["F8"]);
 
 		public (uint, uint) HotStampX = (0, 0);
 		public (uint, uint) HotStampO = (0, 0);
@@ -201,6 +204,20 @@ namespace ThePen
         public Key OneShapeArrow = Key.LeftShift;
         public Key OneUndo = Key.Z;
         public double EraserSize = 100;
+
+		//.html files shown as overlays, empty = overlayN.txt.
+		//A relative path is looked for in Documents\ThePen first, then in the program folder,
+		//so the samples installed with the program (Overlays\...) can be replaced by own copies.
+		public string OverlayHtml1 = @"Overlays\clock.html";
+		public string OverlayHtml2 = @"Overlays\countdown.html";
+		public string OverlayHtml3 = @"Overlays\message.html";
+		public string OverlayHtml4 = @"Overlays\chalkboard.html";
+
+		//overlays that are on, kept for the next start (Overlay1 was on by default in the older versions)
+		public bool OverlayOn1 = true;
+		public bool OverlayOn2 = false;
+		public bool OverlayOn3 = false;
+		public bool OverlayOn4 = false;
 
 		public void SwapPalette()
 		{

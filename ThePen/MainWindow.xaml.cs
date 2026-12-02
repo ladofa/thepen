@@ -36,14 +36,109 @@ namespace ThePen
 
 			Global.SettingChanged += Global_SettingChanged;
 
-
-			//-------------------------------------
+			tray = new TrayIcon(this);
 		}
 
-		
+		TrayIcon tray;
+
+		#region tool bar, tray
+
+		/// <summary>Shows the tool bar again (tray icon, second start of the program).</summary>
+		public void ShowToolBar()
+		{
+			Show();
+			if (WindowState == WindowState.Minimized)
+			{
+				WindowState = WindowState.Normal;
+			}
+
+			//the display it was on may be gone
+			var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+				SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+			if (!screen.IntersectsWith(new Rect(Left, Top, 40, 40)))
+			{
+				Left = SystemParameters.WorkArea.Left + 100;
+				Top = SystemParameters.WorkArea.Top + 100;
+			}
+
+			//the hat must be visible, not only the folded state
+			MainButtonsStackPanel.Visibility = Visibility.Visible;
+			Activate();
+			tray?.Update();
+		}
+
+		/// <summary>Hides the tool bar. Shortcuts keep working, the tray icon shows it again.</summary>
+		public void HideToolBar()
+		{
+			HideAllPopup();
+			Hide();
+			tray?.Update();
+		}
+
+		public bool IsToolBarShown => IsVisible;
+
+		public void ToggleToolBar()
+		{
+			if (IsVisible) HideToolBar();
+			else ShowToolBar();
+		}
+
+		Setting openSetting;
+
+		public void OpenSettings()
+		{
+			HideAllPopup();
+			if (openSetting != null)
+			{
+				openSetting.Activate();
+				return;
+			}
+
+			openSetting = new Setting();
+			//a hidden tool bar cannot own the window
+			if (IsVisible)
+			{
+				openSetting.Owner = this;
+			}
+			else
+			{
+				openSetting.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+			}
+			openSetting.Value = Global.SettingData;
+			try
+			{
+				openSetting.ShowDialog();
+			}
+			finally
+			{
+				openSetting = null;
+			}
+		}
+
+		public void ShowAbout()
+		{
+			HideAllPopup();
+			string info =
+				"ThePen " + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + "\n" +
+				"Copyright (c) 2021-2026 ladofa\n" +
+				"https://github.com/ladofa/thepen\n\n" +
+				Lang.T("Free to use for any purpose, including at work and in paid lectures.") + "\n" +
+				Lang.T("Selling it or including it in a paid product is not allowed.") + "\n" +
+				"PolyForm Noncommercial License 1.0.0\n" +
+				"https://polyformproject.org/licenses/noncommercial/1.0.0\n\n" +
+				"Includes PixiEditor.ColorPicker (MIT License)\n" +
+				"Copyright (c) PixiEditor Organization\n" +
+				"Includes Microsoft.Web.WebView2 (BSD License)\n" +
+				"Copyright (c) Microsoft Corporation";
+			MessageBox.Show(info);
+		}
+
+		#endregion
 
 		private void Global_SettingChanged(object sender, EventArgs e)
 		{
+			ShowInTaskbar = !Global.SettingData.HideFromTaskbar;
+
 			setScreen();
 			Hook();
 
@@ -64,7 +159,7 @@ namespace ThePen
 
 		private void Window_Loaded(object sender, RoutedEventArgs e)
 		{
-			Global.LoadFromReg();
+			Global.LoadSettings();
 		}
 
 		List<Monitors.Screen> screens;
@@ -81,90 +176,54 @@ namespace ThePen
 
 			PresentationSource source = PresentationSource.FromVisual(this);
 
-			double dpiX = 0, dpiY = 0;
-			if (source != null)
-			{
-				dpiX = 96.0 * source.CompositionTarget.TransformToDevice.M11;
-				dpiY = 96.0 * source.CompositionTarget.TransformToDevice.M22;
-			}
-
+			//for the popups of the tool bar
 			screens = Monitors.GetScreens(source.CompositionTarget.TransformToDevice.M11);
 
-			//entire display size
-			Rect getRect(List<Monitors.Screen> screens)
+			//the drawing displays, in physical pixels. DisplayN is the Windows display number N.
+			var displays = Monitors.GetPhysicalBounds();
+			bool[] chosen = { Global.SettingData.Display1, Global.SettingData.Display2, Global.SettingData.Display3, Global.SettingData.Display4 };
+			var drawing = displays.Where((bounds, i) => i < chosen.Length && chosen[i]).ToList();
+
+			if (drawing.Count > 0)
 			{
-				int minX = screens[0].TopX;
-				int minY = screens[0].TopY;
-				int maxX = screens[0].TopX + screens[0].Width;
-				int maxY = screens[0].TopY + screens[0].Height;
+				int left = drawing.Min(b => b.X);
+				int top = drawing.Min(b => b.Y);
+				int right = drawing.Max(b => b.X + b.Width);
+				int bottom = drawing.Max(b => b.Y + b.Height);
 
-				foreach (var screen in screens)
-				{
-					if (minX > screen.TopX)
-					{
-						minX = screen.TopX;
-					}
-
-					if (minY > screen.TopY)
-					{
-						minY = screen.TopY;
-					}
-
-					if (maxX < screen.TopX + screen.Width)
-					{
-						maxX = screen.TopX + screen.Width;
-					}
-
-					if (maxY < screen.TopY + screen.Height)
-					{
-						maxY = screen.TopY + screen.Height;
-					}
-
-				}
-
-				return new Rect() { X = minX, Y = minY, Width = maxX - minX, Height = maxY - minY };
-			}
-
-			
-
-			//size of drawing
-			List<Monitors.Screen> drawingScreen = new();
-			if (Global.SettingData.Display1 && screens.Count >= 1)
-			{
-				drawingScreen.Add(screens[0]);
-			}
-			if (Global.SettingData.Display2 && screens.Count >= 2)
-			{
-				drawingScreen.Add(screens[1]);
-			}
-			if (Global.SettingData.Display3 && screens.Count >= 3)
-			{
-				drawingScreen.Add(screens[2]);
-			}
-			if (Global.SettingData.Display4 && screens.Count >= 4)
-			{
-				drawingScreen.Add(screens[3]);
-			}
-
-			if (drawingScreen.Count > 0)
-			{
-				var rectWindow = getRect(drawingScreen);
 				var win = new Window1();
 				win.Show();
 				this.Owner = win;
 				canvasWindows.Add(win);
-				win.Left = rectWindow.X;
-				win.Top = rectWindow.Y;
-				win.Width = rectWindow.Width;
-				win.Height = rectWindow.Height - 1;
-				//win.WindowState = WindowState.Maximized;
 
-				var rectBoard = getRect(drawingScreen);
-				win.SetDrawingArea(rectWindow, rectBoard);
+				//1 pixel shorter, a window as large as the display is taken as a full screen program
+				var bounds = new Int32Rect(left, top, right - left, bottom - top - 1);
+				Monitors.Place(win, bounds);
+				win.FillWindow(bounds);
+
 				win.MainPenChanged += Win_MainPenChanged;
 				win.DrawingModeChanged += Win_DrawingModeChanged;
 				win.ColorChanged += Win_ColorChanged;
+				win.OverlayChanged += Win_OverlayChanged;
+				win.ToolChanged += Win_ToolChanged;
 			}
+
+			UpdateOverlayButtons();
+		}
+
+		private void Win_OverlayChanged(object sender, EventArgs e)
+		{
+			UpdateOverlayButtons();
+		}
+
+		/// <summary>Marks the overlays that are on in the overlay menu.</summary>
+		private void UpdateOverlayButtons()
+		{
+			var win = canvasWindows.FirstOrDefault();
+			OverlayButton1.Checked = win?.IsOverlayOn(1) ?? false;
+			OverlayButton2.Checked = win?.IsOverlayOn(2) ?? false;
+			OverlayButton3.Checked = win?.IsOverlayOn(3) ?? false;
+			OverlayButton4.Checked = win?.IsOverlayOn(4) ?? false;
 		}
 
 		private void Win_MainPenChanged(object sender, int num)
@@ -365,7 +424,13 @@ namespace ThePen
 
 		private void Window_Closed(object sender, EventArgs e)
 		{
-			canvasWindows.ForEach(w => w.Close());
+			//the icon would stay in the tray until the mouse passes over it
+			tray?.Dispose();
+			tray = null;
+
+			//the tool bar is owned by the canvas: when the canvas closes first (Alt+F4 while drawing)
+			//it closes the tool bar, and the canvas must not be closed a second time
+			canvasWindows.Where(w => !w.IsClosing).ToList().ForEach(w => w.Close());
 		}
 
 
@@ -693,27 +758,17 @@ namespace ThePen
 
 		private void HatSettingButton_Click(object sender, RoutedEventArgs e)
 		{
-			var setting = new Setting();
-			setting.Owner = this;
-			setting.Value = Global.SettingData;
-			setting.ShowDialog();
-			HideAllPopup();
+			OpenSettings();
 		}
 
 		private void HatInfoButton_Click(object sender, RoutedEventArgs e)
 		{
-			HideAllPopup();
-			string info =
-				"ThePen " + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + "\n" +
-				"Copyright (c) 2021-2026 ladofa\n" +
-				"https://github.com/ladofa/thepen\n\n" +
-				Lang.T("Free to use for any purpose, including at work and in paid lectures.") + "\n" +
-				Lang.T("Selling it or including it in a paid product is not allowed.") + "\n" +
-				"PolyForm Noncommercial License 1.0.0\n" +
-				"https://polyformproject.org/licenses/noncommercial/1.0.0\n\n" +
-				"Includes PixiEditor.ColorPicker (MIT License)\n" +
-				"Copyright (c) PixiEditor Organization";
-			MessageBox.Show(info);
+			ShowAbout();
+		}
+
+		private void HatHideButton_Click(object sender, RoutedEventArgs e)
+		{
+			HideToolBar();
 		}
 
 		private void HatExitButton_Click(object sender, RoutedEventArgs e)
@@ -722,30 +777,60 @@ namespace ThePen
 			Close();
 		}
 
-		private void ShapeLine1Button_Click(object sender, RoutedEventArgs e)
+		#region shapes and stamps of the tool bar
+
+		// A tool chosen here stays until a pen, the eraser, the normal mode or another tool is chosen
+		// (the one key shortcuts work only while the key is held).
+
+		private void UseShape(int kind)
 		{
 			HideAllPopup();
+			canvasWindows.ForEach(w => w.UseShape(kind));
 		}
 
-		private void ShapeLine2Button_Click(object sender, RoutedEventArgs e)
+		private void UseStamp(int kind)
 		{
 			HideAllPopup();
+			canvasWindows.ForEach(w => w.UseStamp(kind));
 		}
 
-		private void ShapeEllipseButton_Click(object sender, RoutedEventArgs e)
+		private void ShapeLine1Button_Click(object sender, RoutedEventArgs e) => UseShape(0);
+		private void ShapeLine2Button_Click(object sender, RoutedEventArgs e) => UseShape(1);
+		private void ShapeEllipseButton_Click(object sender, RoutedEventArgs e) => UseShape(2);
+		private void ShapeRectangleButton_Click(object sender, RoutedEventArgs e) => UseShape(3);
+		private void ShapeGridButton_Click(object sender, RoutedEventArgs e) => UseShape(4);
+
+		private void StampXButton_Click(object sender, RoutedEventArgs e) => UseStamp(0);
+		private void StampOButton_Click(object sender, RoutedEventArgs e) => UseStamp(1);
+		private void StampTriButton_Click(object sender, RoutedEventArgs e) => UseStamp(2);
+		private void StampRectButton_Click(object sender, RoutedEventArgs e) => UseStamp(3);
+
+		/// <summary>Marks the tool in use on the tool bar and in its menus.</summary>
+		private void Win_ToolChanged(object sender, EventArgs e)
 		{
-			HideAllPopup();
+			var w = (Window1)sender;
+			bool shape = w.Tool == Window1.ToolKinds.Shape;
+			bool stamp = w.Tool == Window1.ToolKinds.Stamp;
+
+			ShapeButton.Checked = shape;
+			StampButton.Checked = stamp;
+			if (shape || stamp)
+			{
+				DrawButton.Checked = false;
+			}
+			else if (w.DrawingMode == Window1.DrawingModes.Draw)
+			{
+				DrawButton.Checked = true;
+			}
+
+			var shapeButtons = new[] { ShapeLine1Button, ShapeLine2Button, ShapeEllipseButton, ShapeRectangleButton, ShapeGridButton };
+			for (int i = 0; i < shapeButtons.Length; i++) shapeButtons[i].Checked = shape && w.ToolIndex == i;
+
+			var stampButtons = new[] { StampXButton, StampOButton, StampTriButton, StampRectButton };
+			for (int i = 0; i < stampButtons.Length; i++) stampButtons[i].Checked = stamp && w.ToolIndex == i;
 		}
 
-		private void ShapeRectangleButton_Click(object sender, RoutedEventArgs e)
-		{
-			HideAllPopup();
-		}
-
-		private void ShapeGridButton_Click(object sender, RoutedEventArgs e)
-		{
-			HideAllPopup();
-		}
+		#endregion
 
 		public void GetCanvasActivate()
 		{

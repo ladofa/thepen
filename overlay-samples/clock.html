@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ThePen overlay - clock</title>
+<style>
+  /* keep the page transparent, only the elements below are shown over the screen */
+  html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; }
+
+  #clock {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    padding: 10px 20px;
+    border-radius: 14px;
+    background: rgba(20, 20, 30, 0.65);
+    color: #fff;
+    font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+    text-align: right;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
+  #time { font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #date { font-size: 16px; opacity: 0.8; }
+</style>
+</head>
+<body>
+  <div id="clock">
+    <div id="time"></div>
+    <div id="date"></div>
+  </div>
+
+<script>
+  function tick() {
+    const now = new Date();
+    document.getElementById("time").textContent =
+      now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    document.getElementById("date").textContent =
+      now.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

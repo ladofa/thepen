@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ThePen overlay - countdown</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; }
+
+  #box {
+    position: fixed;
+    right: 24px;
+    bottom: 80px;   /* above the taskbar, the overlay covers the whole screen */
+    width: 260px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: rgba(20, 20, 30, 0.65);
+    color: #fff;
+    font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
+  #label { font-size: 15px; opacity: 0.8; }
+  #left { font-size: 48px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+  #fill { height: 100%; width: 100%; background: #6cc644; transition: width 1s linear; }
+
+  /* the last minute */
+  #box.soon #left { color: #ffb347; }
+  #box.soon #fill { background: #ffb347; }
+  #box.over #left { color: #ff6b6b; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0.3; } }
+</style>
+</head>
+<body>
+  <div id="box">
+    <div id="label"></div>
+    <div id="left"></div>
+    <div id="bar"><div id="fill"></div></div>
+  </div>
+
+<script>
+  // ---- edit here ----
+  const TITLE = "Time left";
+  const MINUTES = 10;        // counts down from the moment the overlay is shown
+  // -------------------
+
+  const start = Date.now();
+  const end = start + MINUTES * 60 * 1000;
+  document.getElementById("label").textContent = TITLE;
+
+  function two(n) { return String(n).padStart(2, "0"); }
+
+  function tick() {
+    const ms = Math.max(0, end - Date.now());
+    const sec = Math.ceil(ms / 1000);
+    document.getElementById("left").textContent = two(Math.floor(sec / 60)) + ":" + two(sec % 60);
+    document.getElementById("fill").style.width = (ms / (end - start) * 100) + "%";
+
+    const box = document.getElementById("box");
+    box.classList.toggle("soon", ms > 0 && ms <= 60 * 1000);
+    box.classList.toggle("over", ms === 0);
+  }
+  tick();
+  setInterval(tick, 250);
+</script>
+</body>
+</html>

@@ -121,59 +121,66 @@ namespace ThePen
 			get;set;
 		}
 
-		public static void SaveToReg()
+		/// <summary>Saves the settings to %APPDATA%\ThePen\settings.json and applies them.</summary>
+		public static void SaveSettings()
 		{
-			foreach (var prop in typeof(SettingData).GetFields())
+			try
 			{
-				dynamic val = prop.GetValue(SettingData);
-				if (val is System.Windows.Ink.DrawingAttributes _drawing)
-				{
-					Reg.Write(prop.Name, _drawing);
-				}
-				else if (val is Color _color)
-				{
-					Reg.Write(prop.Name, _color);
-				}
-				else if (val is ValueTuple<uint, uint> _key)
-				{
-					Reg.Write(prop.Name, _key);
-				}
-				else if (val is uint _uint)
-				{
-					Reg.Write(prop.Name, _uint);
-				}
-				else if (val is double _double)
-				{
-					Reg.Write(prop.Name, _double);
-				}
-				else if (val is int _int)
-				{
-					Reg.Write(prop.Name, _int);
-				}
-				else if (val is bool _bool)
-				{
-					Reg.Write(prop.Name, _bool);
-				}
-				else if (val is Key _one)
-				{
-					Reg.Write(prop.Name, _one);
-				}
-				else if (val is System.Windows.Ink.DrawingAttributes _pen)
-				{
-					Reg.Write(prop.Name, _pen);
-				}
-				else
-				{
-					System.Windows.MessageBox.Show(val.ToString());
-				}
+				SettingStore.Save(SettingData, CurrentPen);
 			}
-
-			Reg.Write(nameof(CurrentPen), CurrentPen);
+			catch (Exception e)
+			{
+				System.Windows.MessageBox.Show(Lang.T("The settings could not be saved.") + "\n" + SettingStore.FilePath + "\n\n" + e.Message);
+			}
 
 			SettingChanged?.Invoke(null, null);
 		}
 
-		public static void LoadFromReg()
+		/// <summary>
+		/// Saves the settings without applying them again (the canvas is not rebuilt).
+		/// For states changed while working, e.g. which overlays are on.
+		/// </summary>
+		public static void SaveSettingsQuietly()
+		{
+			try
+			{
+				SettingStore.Save(SettingData, CurrentPen);
+			}
+			catch (Exception)
+			{
+				//tried again on the next change
+			}
+		}
+
+		/// <summary>
+		/// Loads the settings from settings.json. The first time (no file yet) they are taken
+		/// from the registry, where the versions before 1.1 kept them, and saved as the file.
+		/// </summary>
+		public static void LoadSettings()
+		{
+			if (SettingStore.Exists)
+			{
+				int pen = SettingStore.Load(SettingData);
+				CurrentPen = pen >= 1 && pen <= 3 ? pen : 1;
+			}
+			else
+			{
+				LoadFromRegistry();
+				try
+				{
+					SettingStore.Save(SettingData, CurrentPen);
+				}
+				catch (Exception)
+				{
+					//tried again on the next save
+				}
+			}
+
+			SettingChanged?.Invoke(null, null);
+		}
+
+		/// <summary>Settings of the versions before 1.1 (HKEY_CURRENT_USER\SOFTWARE\ThePen), read only.</summary>
+		private static void LoadFromRegistry()
 		{
 			try
 			{
@@ -229,6 +236,11 @@ namespace ThePen
 						Reg.Read(prop.Name, out _one);
 						prop.SetValue(SettingData, _one);
 					}
+					else if (val is string _string)
+					{
+						Reg.Read(prop.Name, out _string);
+						prop.SetValue(SettingData, _string);
+					}
 					else if (val is System.Windows.Ink.DrawingAttributes _pen)
 					{
                         Reg.Read(prop.Name, out _pen);
@@ -244,15 +256,27 @@ namespace ThePen
 					}
 				}
 
+				//MouseEffect replaced three options, any of them on keeps the effect on
+				foreach (string old in new[] { "MouseEffectMove", "MouseEffectLeftDown", "MouseEffectRightDown" })
+				{
+					try
+					{
+						Reg.Read(old, out bool on);
+						if (on) SettingData.MouseEffect = true;
+					}
+					catch (Exception)
+					{
+					}
+				}
+
 				Reg.Read(nameof(CurrentPen), out CurrentPen);
 				if (CurrentPen < 1 || CurrentPen > 3) CurrentPen = 1;
 			}
-			catch (Exception e)
+			catch (Exception)
 			{
-				
+				//no registry key: a new user, the defaults stay
+				CurrentPen = 1;
 			}
-
-			SettingChanged?.Invoke(null, null);
 		}
 
 		public static event EventHandler SettingChanged;

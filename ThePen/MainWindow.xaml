@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:ThePen"
         mc:Ignorable="d"
         
-        Title="ThePen" Height="450" Width="800" Topmost="True" Loaded="Window_Loaded" Closed="Window_Closed"
+        Title="ThePen" Height="450" Width="800" Topmost="True" Loaded="Window_Loaded" Closed="Window_Closed" ShowInTaskbar="False"
         WindowStyle="None" ResizeMode="CanMinimize" AllowsTransparency="True" MouseLeave="Window_MouseLeave" LostFocus="Window_LostFocus">
     <Window.Background>
         <SolidColorBrush Opacity="0" Color="White"/>
@@ -125,6 +125,12 @@
                     <Image Source="/Images/info.png"/>
                 </local:MainButton.Image>
             </local:MainButton>
+            <local:MainButton x:Name="HatHideButton" ToolTip="Hide the tool bar. Show it again from the icon in the system tray." Click="HatHideButton_Click">
+                <local:MainButton.Image>
+                    <!-- a "minimize" bar -->
+                    <Border Width="16" Height="3" Background="#FF333333" CornerRadius="1" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </local:MainButton.Image>
+            </local:MainButton>
             <local:MainButton x:Name="HatExitButton" ToolTip="Exit" Click="HatExitButton_Click">
                 <local:MainButton.Image>
                     <Image Source="/Images/exit.png"/>
@@ -161,22 +167,22 @@
         </StackPanel>
 
         <StackPanel x:Name="StampPopup" Margin="250 0 0 0" HorizontalAlignment="Left" VerticalAlignment="Top">
-            <local:MainButton x:Name="StampXButton" Click="ShapeLine1Button_Click">
+            <local:MainButton x:Name="StampXButton" Click="StampXButton_Click">
                 <local:MainButton.Image>
                     <Image Source="/Images/stamp_x.png"/>
                 </local:MainButton.Image>
             </local:MainButton>
-            <local:MainButton x:Name="StampOButton" Click="ShapeLine2Button_Click">
+            <local:MainButton x:Name="StampOButton" Click="StampOButton_Click">
                 <local:MainButton.Image>
                     <Image Source="/Images/stamp_o.png"/>
                 </local:MainButton.Image>
             </local:MainButton>
-            <local:MainButton x:Name="StampTriButton" Click="ShapeEllipseButton_Click">
+            <local:MainButton x:Name="StampTriButton" Click="StampTriButton_Click">
                 <local:MainButton.Image>
                     <Image Source="/Images/stamp_tri.png"/>
                 </local:MainButton.Image>
             </local:MainButton>
-            <local:MainButton x:Name="StampRectButton" Click="ShapeRectangleButton_Click">
+            <local:MainButton x:Name="StampRectButton" Click="StampRectButton_Click">
                 <local:MainButton.Image>
                     <Image Source="/Images/stamp_rect.png"/>
                 </local:MainButton.Image>

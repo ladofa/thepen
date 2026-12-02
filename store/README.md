@@ -7,7 +7,7 @@
 | `AppxManifest.template.xml` | 패키지 매니페스트 틀 |
 | `Assets/` | 스토어·시작 메뉴·작업표시줄용 로고 (`ThePen/Template.ico`에서 생성) |
 | `build-msix.ps1` | 게시 → 매니페스트 채우기 → 패키지 생성 |
-| `listing.md` | 스토어 등록 정보 초안 (영어·한국어) |
+| `listing.md`, `listing\` | 스토어 등록 정보 (21개 언어, 언어마다 파일 하나) |
 | `out/` | 빌드 결과 (git에 올리지 않음) |
 
 ## 1. 개발자 계정 만들기

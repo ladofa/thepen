@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ThePen overlay - message</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; font-family: "Segoe UI", "Malgun Gothic", sans-serif; }
+
+  /* the message. Where it is shown: class top / bottom (center), top-left / bottom-left */
+  #message {
+    position: fixed;
+    max-width: 80vw;
+    padding: 7px 14px;
+    border-radius: 10px;
+    background: rgba(20, 20, 30, 0.7);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: pre-wrap;          /* keeps the line breaks of the text */
+    word-break: keep-all;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    user-select: none;
+  }
+  #message.empty { color: rgba(255, 255, 255, 0.55); font-size: 14px; font-weight: 400; }
+
+  #message.bottom      { left: 50%; bottom: 80px; transform: translateX(-50%); text-align: center; }
+  #message.top         { left: 50%; top: 24px; transform: translateX(-50%); text-align: center; }
+  #message.top-left    { left: 24px; top: 24px; text-align: left; }
+  /* 80px: above the taskbar */
+  #message.bottom-left { left: 24px; bottom: 80px; text-align: left; }
+
+  #positions button.on { background: #3b5bdb; border-color: #3b5bdb; color: #fff; }
+
+  /* the edit window, in the middle of the screen */
+  #editor {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(640px, 90vw);
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: #f7f7f9;
+    color: #222;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    display: none;
+  }
+  #editor.open { display: block; }
+  #editor h2 { margin: 0 0 10px; font-size: 18px; }
+  #text {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 90px;
+    padding: 8px 10px;
+    border: 1px solid #bbb;
+    border-radius: 8px;
+    font: 20px "Segoe UI", "Malgun Gothic", sans-serif;
+    resize: vertical;
+  }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .row .grow { flex: 1; }
+  button {
+    border: 1px solid #bbb;
+    border-radius: 8px;
+    padding: 6px 14px;
+    background: #fff;
+    font: 14px "Segoe UI", "Malgun Gothic", sans-serif;
+    cursor: pointer;
+  }
+  button:hover { background: #eef2ff; }
+  button.main { background: #3b5bdb; border-color: #3b5bdb; color: #fff; }
+  button.main:hover { background: #2f4bc0; }
+  #hint { color: #777; font-size: 12px; }
+
+  /* saved messages */
+  #saved { margin-top: 12px; max-height: 210px; overflow-y: auto; }
+  #saved .title { font-size: 13px; color: #555; margin-bottom: 4px; }
+  .item { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+  .item:hover { background: #e7ebf7; }
+  .item span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .item button { padding: 1px 8px; font-size: 13px; }
+  .none { color: #999; font-size: 13px; padding: 4px 8px; }
+</style>
+</head>
+<body>
+  <!-- click it in normal mode to change it, while drawing the pen goes through -->
+  <div id="message"></div>
+
+  <div id="editor">
+    <h2 id="editorTitle"></h2>
+    <textarea id="text"></textarea>
+    <div class="row">
+      <span id="hint" class="grow"></span>
+      <button id="keep"></button>
+    </div>
+    <div class="row" id="positions">
+      <span id="positionLabel"></span>
+      <button data-pos="top-left"></button>
+      <button data-pos="top"></button>
+      <button data-pos="bottom-left"></button>
+      <button data-pos="bottom"></button>
+    </div>
+    <div id="saved"></div>
+    <div class="row">
+      <span class="grow"></span>
+      <button id="cancel"></button>
+      <button id="ok" class="main"></button>
+    </div>
+  </div>
+
+<script>
+  // ---- settings ----
+  const KEY = "thepen-message-";       // localStorage key prefix
+  const TEXT = {
+    placeholder: "Click to write a message",
+    title: "Message",
+    hint: "Ctrl+Enter: OK   Esc: Cancel",
+    keep: "Save to list",
+    saved: "Saved messages (click to use)",
+    none: "No saved message yet.",
+    remove: "Delete",
+    ok: "OK",
+    cancel: "Cancel",
+    position: "Position:",
+    "top-left": "Top left",
+    "top": "Top",
+    "bottom-left": "Bottom left",
+    "bottom": "Bottom",
+  };
+  const POSITIONS = ["top-left", "top", "bottom-left", "bottom"];
+  // ------------------
+
+  const $ = id => document.getElementById(id);
+
+  // stored values
+  let message = localStorage.getItem(KEY + "text") || "";
+  let saved = JSON.parse(localStorage.getItem(KEY + "saved") || "[]");
+  // "top" = "1" was the position of the first version
+  let position = localStorage.getItem(KEY + "position")
+    || (localStorage.getItem(KEY + "top") === "1" ? "top" : "bottom");
+  if (!POSITIONS.includes(position)) position = "bottom";
+
+  function store() {
+    localStorage.setItem(KEY + "text", message);
+    localStorage.setItem(KEY + "position", position);
+    localStorage.setItem(KEY + "saved", JSON.stringify(saved));
+  }
+
+  function showMessage() {
+    const el = $("message");
+    el.textContent = message || TEXT.placeholder;
+    el.className = position + (message ? "" : " empty");
+  }
+
+  function showPositions() {
+    for (const b of document.querySelectorAll("#positions button")) {
+      b.textContent = TEXT[b.dataset.pos];
+      b.classList.toggle("on", b.dataset.pos === position);
+    }
+  }
+
+  function showSaved() {
+    const box = $("saved");
+    box.innerHTML = "";
+    const title = document.createElement("div");
+    title.className = "title";
+    title.textContent = TEXT.saved;
+    box.appendChild(title);
+
+    if (saved.length === 0) {
+      const none = document.createElement("div");
+      none.className = "none";
+      none.textContent = TEXT.none;
+      box.appendChild(none);
+      return;
+    }
+
+    saved.forEach((text, i) => {
+      const item = document.createElement("div");
+      item.className = "item";
+      const span = document.createElement("span");
+      span.textContent = text.replace(/\n/g, " / ");
+      span.title = text;
+      const del = document.createElement("button");
+      del.textContent = TEXT.remove;
+      del.onclick = e => { e.stopPropagation(); saved.splice(i, 1); store(); showSaved(); };
+      item.onclick = () => { $("text").value = text; $("text").focus(); };
+      item.append(span, del);
+      box.appendChild(item);
+    });
+  }
+
+  function openEditor() {
+    $("text").value = message;
+    showPositions();
+    showSaved();
+    $("editor").classList.add("open");
+    $("text").focus();
+    $("text").select();
+  }
+
+  function closeEditor(apply) {
+    if (apply) {
+      message = $("text").value.trim();
+      store();
+      showMessage();
+    }
+    $("editor").classList.remove("open");
+  }
+
+  $("editorTitle").textContent = TEXT.title;
+  $("hint").textContent = TEXT.hint;
+  $("keep").textContent = TEXT.keep;
+  $("ok").textContent = TEXT.ok;
+  $("cancel").textContent = TEXT.cancel;
+
+  $("message").onclick = openEditor;
+  $("ok").onclick = () => closeEditor(true);
+  $("cancel").onclick = () => closeEditor(false);
+  $("positionLabel").textContent = TEXT.position;
+  for (const b of document.querySelectorAll("#positions button")) {
+    b.onclick = () => {
+      position = b.dataset.pos;
+      store();
+      showMessage();
+      showPositions();
+    };
+  }
+  $("keep").onclick = () => {
+    const text = $("text").value.trim();
+    if (text && !saved.includes(text)) {
+      saved.unshift(text);
+      store();
+      showSaved();
+    }
+  };
+  $("text").onkeydown = e => {
+    if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); closeEditor(true); }
+    else if (e.key === "Escape") { e.preventDefault(); closeEditor(false); }
+  };
+
+  showMessage();
+</script>
+</body>
+</html>

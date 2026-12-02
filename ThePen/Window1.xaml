@@ -13,7 +13,8 @@
             <CommandBinding Executed="Redo" Command="ApplicationCommands.Redo"/>
         </Grid.CommandBindings>-->
 
-        
+        <!-- html overlays marked as background (a virtual board) are moved here, below the ink -->
+        <Canvas x:Name="BackOverlay"/>
 
         <Grid x:Name="GridBoard" HorizontalAlignment="Left" VerticalAlignment="Top" MouseLeave="GridBoard_MouseLeave">
 
@@ -43,6 +44,7 @@
             <Rectangle x:Name="AutoDrawAreaRight" Fill="#01000000" HorizontalAlignment="Right" Width="5" />
             <Rectangle x:Name="AutoDrawAreaBottom" Fill="#01000000" VerticalAlignment="Bottom" Height="5" />
 
+            <!-- Cursor "No": its circle looks like a stamp, keep it -->
             <Rectangle x:Name="StampeArea" Fill="#01000000" Visibility="Collapsed" MouseDown="StampeArea_MouseDown" Cursor="No"/>
         </Grid>
 
@@ -58,11 +60,7 @@
             <local:Overlay x:Name="Overlay2"  Visibility="Collapsed"></local:Overlay>
             <local:Overlay x:Name="Overlay3"  Visibility="Collapsed"></local:Overlay>
             <local:Overlay x:Name="Overlay4"  Visibility="Collapsed"></local:Overlay>
-            <Grid Name="MouseEffectGroup" Width="100" Height="100">
-                <Ellipse Fill="#00000000" StrokeThickness="8" Stroke="#80FF0000" Width="30" Height="30" Name="MouseEffectMove" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                <Ellipse Fill="#00000000" StrokeThickness="8" Stroke="#8000ff00" Width="30" Height="30" Name="MouseEffectLeftDown" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
-                <Ellipse Fill="#00000000" StrokeThickness="8" Stroke="#800000ff" Width="30" Height="30" Name="MouseEffectRightDown" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
-            </Grid>
+            <!-- the circles around the mouse pointer are in MouseEffectWindow, a window of their own -->
 
             
         </Canvas>

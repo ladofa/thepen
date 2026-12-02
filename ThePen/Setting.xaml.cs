@@ -123,6 +123,7 @@ namespace ThePen
 					ShakeToClearAll.IsChecked = value.ShakeToClearAll;
 
 					BlockTouch.IsChecked = value.BlockTouch;
+					HideFromTaskbar.IsChecked = value.HideFromTaskbar;
 					ShapeLine1Arrow.IsChecked = value.ShapeLine1Arrow;
 					ShapeLine2Arrow.IsChecked = value.ShapeLine2Arrow;
 
@@ -131,9 +132,7 @@ namespace ThePen
 					Display3.IsChecked = value.Display3;
 					Display4.IsChecked = value.Display4;
 
-					MouseEffectMove.IsChecked = value.MouseEffectMove;
-					MouseEffectLeftDown.IsChecked = value.MouseEffectLeftDown;
-					MouseEffectRightDown.IsChecked = value.MouseEffectRightDown;
+					MouseEffect.IsChecked = value.MouseEffect;
 
 					var screens = Monitors.GetScreens();
 					if (screens.Count < 4)
@@ -154,6 +153,11 @@ namespace ThePen
 					StampWidth.Value = value.StampWidth;
 					ArrowWidth.Value = value.ArrowWidth;
 					EraserSize.Value = value.EraserSize;
+
+					OverlayHtml1.Value = value.OverlayHtml1;
+					OverlayHtml2.Value = value.OverlayHtml2;
+					OverlayHtml3.Value = value.OverlayHtml3;
+					OverlayHtml4.Value = value.OverlayHtml4;
 				}
 				catch(Exception e)
 				{
@@ -247,18 +251,27 @@ namespace ThePen
 				EdgeWidth = EdgeWidth.Value,
 				ShakeToClearAll = ShakeToClearAll.IsChecked.Value,
 				BlockTouch = BlockTouch.IsChecked.Value,
+				HideFromTaskbar = HideFromTaskbar.IsChecked.Value,
 				ShapeLine1Arrow = ShapeLine1Arrow.IsChecked.Value,
 				ShapeLine2Arrow = ShapeLine2Arrow.IsChecked.Value,
 				Display1 = Display1.IsChecked.Value,
 				Display2 = Display2.IsChecked.Value,
 				Display3 = Display3.IsChecked.Value,
 				Display4 = Display4.IsChecked.Value,
-				MouseEffectMove = MouseEffectMove.IsChecked.Value,
-				MouseEffectLeftDown = MouseEffectLeftDown.IsChecked.Value,
-				MouseEffectRightDown = MouseEffectRightDown.IsChecked.Value,
+				MouseEffect = MouseEffect.IsChecked.Value,
 				StampWidth = StampWidth.Value,
 				ArrowWidth = ArrowWidth.Value,
 				EraserSize = EraserSize.Value,
+				OverlayHtml1 = OverlayHtml1.Value,
+				OverlayHtml2 = OverlayHtml2.Value,
+				OverlayHtml3 = OverlayHtml3.Value,
+				OverlayHtml4 = OverlayHtml4.Value,
+
+				//not in this window: the overlays that are on now stay on
+				OverlayOn1 = Global.SettingData.OverlayOn1,
+				OverlayOn2 = Global.SettingData.OverlayOn2,
+				OverlayOn3 = Global.SettingData.OverlayOn3,
+				OverlayOn4 = Global.SettingData.OverlayOn4,
 			};
 		}
 
@@ -284,9 +297,23 @@ namespace ThePen
 		private void SaveButton_Click(object sender, RoutedEventArgs e)
 		{
 			Global.SettingData = Value;
-			Global.SaveToReg();
+			Global.SaveSettings();
 			exitWithoutDialog = true;
 			Close();
+		}
+
+		private void CopyAiPromptButton_Click(object sender, RoutedEventArgs e)
+		{
+			try
+			{
+				Clipboard.SetText(AiPrompt.Text);
+				MessageBox.Show(this, Lang.T("The prompt is copied. Paste it into an AI and write what you want at the end."), Lang.T("Copy AI Prompt"));
+			}
+			catch (Exception)
+			{
+				//another program may hold the clipboard for a moment
+				MessageBox.Show(this, Lang.T("The clipboard is busy. Please try again."), Lang.T("Copy AI Prompt"));
+			}
 		}
 
 		private void DefaultButton_Click(object sender, RoutedEventArgs e)

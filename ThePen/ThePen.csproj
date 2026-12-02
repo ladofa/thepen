@@ -1,7 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0-windows7.0</TargetFramework>
+		<!-- the Windows 10 SDK projection is needed by WebView2CompositionControl (html overlays) -->
+		<TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+		<SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
 		<UseWPF>true</UseWPF>
 		<UseWindowsForms>true</UseWindowsForms>
 		<ApplicationIcon>Template.ico</ApplicationIcon>
@@ -9,7 +11,7 @@
 		<StartupObject>ThePen.App</StartupObject>
 		<Win32Resource />
 		<Platforms>AnyCPU</Platforms>
-		<Version>1.0.1</Version>
+		<Version>1.1.0</Version>
 
 	</PropertyGroup>
 
@@ -20,6 +22,7 @@
 
 	<ItemGroup>
 		<!-- only for makeappx.exe used by store/build-msix.ps1, nothing is added to the program -->
+		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
 		<PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
 		<PackageReference Include="PixiEditor.ColorPicker" Version="3.4.1" />
 	</ItemGroup>
@@ -50,6 +53,18 @@
 		<Resource Include="Images/stamp_rect.png" />
 		<Resource Include="Template.ico" />
 		
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- translations and AI prompts, read with Lang.ReadResource. WithCulture=false: "overlay.en.md" is not a satellite resource -->
+		<EmbeddedResource Include="Lang\*.json" LogicalName="ThePen.Lang.%(Filename)%(Extension)" WithCulture="false" />
+		<EmbeddedResource Include="Prompts\*.md" LogicalName="ThePen.Prompts.%(Filename)%(Extension)" WithCulture="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- the sample overlays are installed with the program (Overlays\*.html), the default overlays use them -->
+		<None Include="..\overlay-samples\*.html" Link="Overlays\%(Filename)%(Extension)"
+			CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>

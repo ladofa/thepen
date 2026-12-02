@@ -1,96 +1,52 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Linq.Expressions;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 
 namespace ThePen
 {
+	/// <summary>
+	/// Reads the settings of the versions before 1.1 from HKEY_CURRENT_USER\SOFTWARE\ThePen.
+	/// They are moved to settings.json once (see Global.LoadSettings), nothing is written here.
+	/// A missing key or value throws, the caller keeps the default then.
+	/// </summary>
 	public static class Reg
 	{
+		//null when the old versions never ran for this user
+		static readonly Microsoft.Win32.RegistryKey rootKey =
+			Microsoft.Win32.Registry.CurrentUser.OpenSubKey("SOFTWARE\\ThePen");
 
-		static Microsoft.Win32.RegistryKey rootKey;
-
-		//-- 1. set root registry key as you want
-		static Reg()
+		private static object Get(string key)
 		{
-			rootKey = Microsoft.Win32.Registry.CurrentUser.CreateSubKey("SOFTWARE\\ThePen");
-		}
-
-		public static void Write(string key, bool val)
-		{
-			rootKey.SetValue(key, val, Microsoft.Win32.RegistryValueKind.DWord);
+			return rootKey?.GetValue(key) ?? throw new KeyNotFoundException(key);
 		}
 
 		public static void Read(string key, out bool val)
 		{
-			int? r = rootKey.GetValue(key) as int?;
-			val = r.Value != 0;
-		}
-
-		public static void Write(string key, int val)
-		{
-			rootKey.SetValue(key, val, Microsoft.Win32.RegistryValueKind.DWord);
+			val = (int)Get(key) != 0;
 		}
 
 		public static void Read(string key, out int val)
 		{
-			int? r = rootKey.GetValue(key) as int?;
-			val = r.Value;
-		}
-
-		public static void Write(string key, uint val)
-		{
-			rootKey.SetValue(key, val, Microsoft.Win32.RegistryValueKind.DWord);
+			val = (int)Get(key);
 		}
 
 		public static void Read(string key, out uint val)
 		{
-			int? r = rootKey.GetValue(key) as int?;
-			val = (uint)r.Value;
+			val = (uint)(int)Get(key);
 		}
 
-		public static void Write(string key, double val)
-		{
-			rootKey.SetValue(key, (int)(val * 10000), Microsoft.Win32.RegistryValueKind.DWord);
-		}
-
+		//doubles were kept as integers multiplied by 10000
 		public static void Read(string key, out double val)
 		{
-			int? r = rootKey.GetValue(key) as int?;
-			val = r.Value / 10000.0;
-		}
-
-		public static void Write(string key, System.Windows.Media.Color color)
-		{
-			byte[] arr = new byte[4]
-			{
-				color.A, color.R, color.G, color.B
-			};
-			rootKey.SetValue(key, arr, Microsoft.Win32.RegistryValueKind.Binary);
+			val = (int)Get(key) / 10000.0;
 		}
 
 		public static void Read(string key, out System.Windows.Media.Color color)
 		{
-			byte[] arr = rootKey.GetValue(key) as byte[];
+			byte[] arr = (byte[])Get(key);
 			color = System.Windows.Media.Color.FromArgb(arr[0], arr[1], arr[2], arr[3]);
 		}
 
-		public static void Write(string key, System.Windows.Ink.DrawingAttributes pen)
-		{
-			Write(key + "_color", pen.Color);
-			Write(key + "_width", pen.Width);
-			Write(key + "_height", pen.Height);
-			Write(key + "_fit", pen.FitToCurve);
-			Write(key + "_ignore", pen.IgnorePressure);
-			Write(key + "_high", pen.IsHighlighter);
-			Write(key + "_angle", Global.GetAngle(pen.StylusTipTransform));
-        }
-
 		public static void Read(string key, out System.Windows.Ink.DrawingAttributes outPen)
 		{
-			System.Windows.Ink.DrawingAttributes pen = new();
 			Read(key + "_color", out System.Windows.Media.Color color);
 			Read(key + "_width", out double width);
 			Read(key + "_height", out double height);
@@ -112,22 +68,11 @@ namespace ThePen
 			};
 		}
 
-		public static void Write(string key, (uint, uint) value)
-		{
-			Write(key + "1", value.Item1);
-			Write(key + "2", value.Item2);
-		}
-
 		public static void Read(string key, out (uint, uint) value)
 		{
 			Read(key + "1", out uint v1);
 			Read(key + "2", out uint v2);
 			value = (v1, v2);
-		}
-
-		public static void Write(string key, System.Windows.Input.Key val)
-		{
-			Write(key, (uint)val);
 		}
 
 		public static void Read(string key, out System.Windows.Input.Key val)
@@ -136,5 +81,9 @@ namespace ThePen
 			val = (System.Windows.Input.Key)_val;
 		}
 
+		public static void Read(string key, out string val)
+		{
+			val = Get(key) as string ?? throw new KeyNotFoundException(key);
+		}
 	}
 }

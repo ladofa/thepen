@@ -77,11 +77,12 @@
                 <TextBlock Style="{StaticResource Title}" Text="Shortcuts"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="70"/>
+                        <!-- Auto: the labels are longer in some languages -->
+                        <ColumnDefinition Width="Auto" MinWidth="70"/>
                         <ColumnDefinition Width="355"/>
                         <ColumnDefinition/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
+                    <StackPanel Grid.Column="0" Margin="0 0 8 0">
                         <TextBlock Style="{StaticResource HotKey}" Text=""/>
                         <TextBlock Style="{StaticResource HotKey}" Text="Normal"/>
                         <TextBlock Style="{StaticResource HotKey}" Text="Clear&amp;Normal"/>
@@ -256,6 +257,11 @@
                     <CheckBox x:Name="BlockTouch" Content="Enable" VerticalAlignment="Center" Margin="0 2 10 0"/>
                 </StackPanel>
 
+                <TextBlock Style="{StaticResource Title}" Text="Taskbar"/>
+                <StackPanel Orientation="Horizontal" Height="30">
+                    <CheckBox x:Name="HideFromTaskbar" Content="Hide from taskbar" VerticalAlignment="Center" Margin="0 2 10 0"/>
+                </StackPanel>
+
                 <TextBlock Style="{StaticResource Title}" Text="Drawing Display"/>
                 <StackPanel Orientation="Horizontal" Height="30">
                         
@@ -267,9 +273,8 @@
 
                 <TextBlock Style="{StaticResource Title}" Text="Mouse Effect"/>
                 <StackPanel Orientation="Horizontal" Height="30">
-                    <CheckBox x:Name="MouseEffectMove" Content="Move" VerticalAlignment="Center" Margin="0 2 10 0"/>
-                    <CheckBox x:Name="MouseEffectLeftDown" Content="Left Down" VerticalAlignment="Center" Margin="0 2 10 0"/>
-                    <CheckBox x:Name="MouseEffectRightDown" Content="Right Down" VerticalAlignment="Center" Margin="0 2 10 0"/>
+                    <!-- one option: a circle on the pointer, green / blue while the left / right button is down -->
+                    <CheckBox x:Name="MouseEffect" Content="Enable" VerticalAlignment="Center" Margin="0 2 10 0"/>
                 </StackPanel>
 
                 <TextBlock Style="{StaticResource Title}" Text="Stamp and Arrow"/>
@@ -285,8 +290,28 @@
 
 
                 <TextBlock Style="{StaticResource Title}" Text="Overlay"/>
-                <Grid Height="30" VerticalAlignment="Center">
-                    <TextBlock Text="Coming soon..."/>
+                <StackPanel Orientation="Horizontal" Margin="0 0 20 8">
+                    <Button x:Name="CopyAiPromptButton" Content="Copy AI Prompt" Height="22" Padding="10 0" Click="CopyAiPromptButton_Click"/>
+                </StackPanel>
+                <Grid Margin="0 0 20 0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="80"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="30"/>
+                        <RowDefinition Height="30"/>
+                        <RowDefinition Height="30"/>
+                        <RowDefinition Height="30"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Overlay1" VerticalAlignment="Center"/>
+                    <local:SettingHtmlFile Grid.Row="0" Grid.Column="1" x:Name="OverlayHtml1"/>
+                    <TextBlock Grid.Row="1" Text="Overlay2" VerticalAlignment="Center"/>
+                    <local:SettingHtmlFile Grid.Row="1" Grid.Column="1" x:Name="OverlayHtml2"/>
+                    <TextBlock Grid.Row="2" Text="Overlay3" VerticalAlignment="Center"/>
+                    <local:SettingHtmlFile Grid.Row="2" Grid.Column="1" x:Name="OverlayHtml3"/>
+                    <TextBlock Grid.Row="3" Text="Overlay4" VerticalAlignment="Center"/>
+                    <local:SettingHtmlFile Grid.Row="3" Grid.Column="1" x:Name="OverlayHtml4"/>
                 </Grid>
 
                 
@@ -297,13 +322,13 @@
             </StackPanel>
         </ScrollViewer>
         <StackPanel Orientation="Horizontal" Height="30" Margin="10" VerticalAlignment="Bottom" HorizontalAlignment="Right">
-            <Button x:Name="CancelButton" Content="Cancel" Width="60" Margin="0 0 10 0" Click="CancelButton_Click"/>
-            <Button x:Name="SaveButton" Content="Save and Close" Width="100" Click="SaveButton_Click"/>
+            <Button x:Name="CancelButton" Content="Cancel" MinWidth="60" Padding="8 0" Margin="0 0 10 0" Click="CancelButton_Click"/>
+            <Button x:Name="SaveButton" Content="Save and Close" MinWidth="100" Padding="8 0" Click="SaveButton_Click"/>
             
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Height="30" Margin="10" VerticalAlignment="Bottom" HorizontalAlignment="Left">
-            <Button x:Name="DefaultButton" Content="Set As Default" Margin="0 0 10 0" Width="100" Click="DefaultButton_Click"/>
+            <Button x:Name="DefaultButton" Content="Set As Default" Margin="0 0 10 0" MinWidth="100" Padding="8 0" Click="DefaultButton_Click"/>
 
         </StackPanel>
     </Grid>
